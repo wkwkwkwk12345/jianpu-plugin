@@ -18,3 +18,5 @@ Signals use data up to and including that day's close. Every buy and every sell 
 
 ## What words mean
 ⁃ Bars per year: the number of bars in 252 trading days at my bar size, so 252 for daily bars.
+
+config/system.yaml only changes when a prompt says to write it, when the kill check switches a sleeve off, or when I say yes No rule changes because of recent results. change goes back through the full test process first. Scheduled reviews can fix code. They never change rules. Every idea that gets tested is counted, including the ones that fail.

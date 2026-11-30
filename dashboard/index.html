@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading System</title>
+<style>
+  :root {
+    --bg: #f4f8fc;
+    --grid: rgba(15, 118, 110, 0.07);
+    --panel: #ffffff;
+    --border: #0f766e;
+    --text: #000000;
+    --muted: #4b5563;
+    --teal: #0f766e;
+    --navy: #1e3a5f;
+    --bronze: #a16207;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--text);
+    font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    line-height: 1.45;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 16px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 22px 26px 26px;
+  }
+  .panel h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .panel .sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .panel .body { margin-top: 18px; overflow-x: auto; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #dbe6ef; }
+  th { color: var(--teal); font-weight: 600; white-space: nowrap; width: 1%; }
+  tr:last-child th, tr:last-child td { border-bottom: none; }
+
+  .hero { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 14px; }
+  .hero .name { font-size: 2rem; font-weight: 700; color: var(--teal); }
+  .hero .date { font-size: 1.1rem; color: var(--bronze); font-weight: 600; }
+
+  /* Hover values: any element with data-tip shows it in this box. */
+  #tip {
+    position: fixed; z-index: 50; pointer-events: none; display: none;
+    background: #ffffff; color: var(--text); border: 1px solid var(--teal);
+    border-radius: 4px; padding: 6px 9px; font-size: 0.85rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12); white-space: pre;
+  }
+
+  /* Presenter tools */
+  #ring {
+    position: fixed; z-index: 60; pointer-events: none;
+    width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    border: 3px solid var(--amber); opacity: 0; transition: opacity 0.2s;
+  }
+  #ink { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
+  body.inking { user-select: none; cursor: crosshair; }
+
+  body.presenting { overflow: hidden; }
+  body.presenting main { max-width: none; padding: 0; display: block; }
+  body.presenting .panel { display: none; }
+  body.presenting .panel.current {
+    display: block; position: fixed; top: 0; left: 0;
+    width: 1000px; transform-origin: top left;
+  }
+  #counter {
+    position: fixed; z-index: 40; left: 12px; bottom: 10px;
+    color: var(--muted); font-size: 0.8rem; display: none;
+  }
+  body.presenting #counter { display: block; }
+</style>
+</head>
+<body>
+<main>
+<section class="panel" id="home">
+  <h2>Home</h2>
+  <p class="sub">The settings every prompt reads, taken from CLAUDE.md.</p>
+  <div class="body">
+    <div class="hero">
+      <span class="name">Trading System</span>
+      <span class="date" data-today>Monday, November 30, 2026</span>
+    </div>
+    <table>
+      <tr><th>Bar size</th><td>daily A &quot;day&quot; in these rules means one bar, so with hourly bars the 200-day line is the 200-bar line.</td></tr>
+      <tr><th>Data</th><td>from 2020-07-01 through 2026-10-23, from Yahoo Finance through the yfinance library, adjusted for splits and dividends. yfinance treats the end date as exclusive, so pass the day after.</td></tr>
+      <tr><th>Training</th><td>2022-01-03 to 2024-12-31.</td></tr>
+      <tr><th>Locked test</th><td>2025-01-02 to 2026-10-23</td></tr>
+      <tr><th>Study tickers</th><td>SPY QQQ IWM DIA XLK XLF XLE XLV XLI XLY XLP XLU XLB XLC XLRE TLT IEF SHY BIL GLD SLV USO DBC BTC-USD</td></tr>
+      <tr><th>Market ticker</th><td>SPY. Its uptrend and downtrend days stand for the whole market.</td></tr>
+      <tr><th>Engine candidates</th><td>SPY QQQ IWM DIA.</td></tr>
+      <tr><th>Safe candidates</th><td>BIL SHY IEF TLT GLD</td></tr>
+      <tr><th>Cash ticker</th><td>BIL. Idle money sits in it, and every safe candidate has to beat it.</td></tr>
+      <tr><th>Studied but never traded</th><td>BTC-USD</td></tr>
+      <tr><th>Sleeve tickers</th><td>every study ticker except the cash ticker and the ones never traded.</td></tr>
+      <tr><th>Cost</th><td>0.05% of the traded value on every buy and every sell.</td></tr>
+      <tr><th>Starting money</th><td>$6500</td></tr>
+    </table>
+  </div>
+</section>
+</main>
+<div id="tip"></div>
+<div id="ring"></div>
+<canvas id="ink"></canvas>
+<div id="counter"></div>
+<script>
+(function () {
+  "use strict";
+
+  // ---- Live date ----
+  var today = new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  document.querySelectorAll("[data-today]").forEach(function (el) { el.textContent = today; });
+
+  // ---- Hover values ----
+  var tip = document.getElementById("tip");
+  document.addEventListener("mousemove", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!t) { tip.style.display = "none"; return; }
+    tip.textContent = t.getAttribute("data-tip");
+    tip.style.display = "block";
+    var x = e.clientX + 14, y = e.clientY + 14;
+    var r = tip.getBoundingClientRect();
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+    if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  });
+
+  // ---- Amber ring follows the mouse ----
+  var ring = document.getElementById("ring");
+  document.addEventListener("mousemove", function (e) {
+    ring.style.left = e.clientX + "px"; ring.style.top = e.clientY + "px"; ring.style.opacity = "1";
+  });
+  document.addEventListener("mouseleave", function () { ring.style.opacity = "0"; });
+
+  // ---- Shift + drag highlighter, fades ~2 s after release ----
+  var ink = document.getElementById("ink"), ctx = ink.getContext("2d");
+  var strokes = [], active = null, HOLD = 1500, FADE = 500;
+  function sizeInk() {
+    var d = window.devicePixelRatio || 1;
+    ink.width = innerWidth * d; ink.height = innerHeight * d;
+    ink.style.width = innerWidth + "px"; ink.style.height = innerHeight + "px";
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  sizeInk(); addEventListener("resize", sizeInk);
+  document.addEventListener("mousedown", function (e) {
+    if (!e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    active = { pts: [[e.clientX, e.clientY]], released: null };
+    strokes.push(active); document.body.classList.add("inking"); tick();
+  });
+  document.addEventListener("mousemove", function (e) { if (active) active.pts.push([e.clientX, e.clientY]); });
+  document.addEventListener("mouseup", function () {
+    if (!active) return;
+    active.released = performance.now(); active = null; document.body.classList.remove("inking");
+  });
+  var ticking = false;
+  function tick() { if (!ticking) { ticking = true; requestAnimationFrame(draw); } }
+  function draw() {
+    ticking = false;
+    var now = performance.now();
+    strokes = strokes.filter(function (s) { return s.released === null || now - s.released < HOLD + FADE; });
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    strokes.forEach(function (s) {
+      var age = s.released === null ? 0 : now - s.released;
+      var a = age < HOLD ? 1 : 1 - (age - HOLD) / FADE;
+      ctx.strokeStyle = "rgba(245, 158, 11, " + (0.45 * a) + ")";
+      ctx.lineWidth = 16; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      s.pts.forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+      if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] + 0.1, s.pts[0][1]);
+      ctx.stroke();
+    });
+    if (strokes.length) tick();
+  }
+
+  // ---- Presenting: P, arrows, Escape ----
+  var panels = Array.prototype.slice.call(document.querySelectorAll(".panel"));
+  var counter = document.getElementById("counter");
+  var idx = 0, presenting = false;
+  var CAM_W = 0.25, CAM_H = 0.30; // bottom-right corner kept empty for the camera
+
+  function fit() {
+    if (!presenting) return;
+    var p = panels[idx];
+    p.style.transform = "none";
+    var w = p.offsetWidth, h = p.offsetHeight, W = innerWidth, H = innerHeight, m = 16;
+    // Two rectangles avoid the camera corner: full width above it, or full height left of it.
+    var rects = [
+      { x: 0, y: 0, w: W, h: H * (1 - CAM_H) },
+      { x: 0, y: 0, w: W * (1 - CAM_W), h: H }
+    ];
+    var best = null;
+    rects.forEach(function (r) {
+      var s = Math.min((r.w - 2 * m) / w, (r.h - 2 * m) / h);
+      if (!best || s > best.s) best = { s: s, r: r };
+    });
+    var s = best.s, r = best.r;
+    var x = r.x + (r.w - w * s) / 2, y = r.y + (r.h - h * s) / 2;
+    p.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+    counter.textContent = (idx + 1) + " / " + panels.length;
+  }
+  function show(i) {
+    panels.forEach(function (p) { p.classList.remove("current"); p.style.transform = ""; });
+    idx = (i + panels.length) % panels.length;
+    panels[idx].classList.add("current");
+    fit();
+  }
+  function start() {
+    if (!panels.length) return;
+    // Start on the panel nearest the top of the screen.
+    var best = 0;
+    panels.forEach(function (p, i) { if (p.getBoundingClientRect().top <= innerHeight / 3) best = i; });
+    presenting = true; document.body.classList.add("presenting"); show(best);
+  }
+  function stop() {
+    if (!presenting) return;
+    presenting = false; document.body.classList.remove("presenting");
+    panels.forEach(function (p) { p.classList.remove("current"); p.style.transform = ""; });
+    panels[idx].scrollIntoView({ block: "start" });
+  }
+  addEventListener("resize", fit);
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === "p" || k === "P") { presenting ? stop() : start(); e.preventDefault(); }
+    else if (k === "Escape") { stop(); }
+    else if (presenting && (k === "ArrowRight" || k === "ArrowDown")) { show(idx + 1); e.preventDefault(); }
+    else if (presenting && (k === "ArrowLeft" || k === "ArrowUp")) { show(idx - 1); e.preventDefault(); }
+  });
+})();
+</script>
+</body>
+</html>
